@@ -1,0 +1,37 @@
+scenario,algorithm,status,cost,length,expanded,unique,generated,peak,ms,depth
+Single suitcase,BFS,success,11,11,55,55,128,11,0.36,11
+Single suitcase,DFS,success,11,11,27,27,68,9,0.14,11
+Single suitcase,DLS,success,15,15,28,28,71,17,0.15,16
+Single suitcase,IDS,success,11,11,476,55,1182,15,4.1,11
+Beginner,BFS,success,6,6,32,32,77,11,0.18,6
+Beginner,DFS,success,7,7,13,13,29,7,0.08,7
+Beginner,DLS,success,13,13,18,18,48,16,0.12,14
+Beginner,IDS,success,6,6,108,32,276,8,0.6,6
+Training,BFS,success,11,11,169,169,420,26,0.95,11
+Training,DFS,success,14,14,30,30,73,13,0.17,15
+Training,DLS,success,22,22,46,41,121,27,0.2,25
+Training,IDS,success,11,11,1177,169,3052,16,6.04,11
+Security challenge,BFS,success,12,12,229,229,569,33,1.0,12
+Security challenge,DFS,success,15,15,30,30,74,16,0.11,18
+Security challenge,DLS,success,27,27,49,47,131,31,0.22,27
+Security challenge,IDS,success,12,12,1783,229,4624,19,9.96,12
+Restricted access,BFS,success,15,15,397,397,1000,57,1.51,15
+Restricted access,DFS,success,15,15,22,22,56,19,0.14,18
+Restricted access,DLS,success,35,35,46,46,132,41,0.25,35
+Restricted access,IDS,success,15,15,4923,397,12897,23,27.11,15
+Capacity challenge,BFS,success,17,17,153,153,370,19,0.49,17
+Capacity challenge,DFS,success,20,20,36,36,90,15,0.12,21
+Capacity challenge,DLS,success,26,26,41,40,109,30,0.15,27
+Capacity challenge,IDS,success,17,17,2509,153,6272,19,10.05,17
+Closed corridor,BFS,success,33,33,415,415,914,28,2.09,33
+Closed corridor,DFS,success,41,41,62,62,148,20,0.45,41
+Closed corridor,DLS,success,37,37,50,50,125,37,0.31,38
+Closed corridor,IDS,success,33,33,13301,415,30337,35,76.83,33
+Busy terminal,BFS,success,25,25,1763,1763,4475,127,7.6,25
+Busy terminal,DFS,success,39,39,53,53,143,34,0.21,39
+Busy terminal,DLS,success,39,39,395,228,1029,53,1.53,40
+Busy terminal,IDS,success,25,25,50378,1763,130544,37,341.2,25
+Impossible mission,BFS,failure,,,544,544,1298,54,2.49,23
+Impossible mission,DFS,failure,,,544,544,1298,19,1.9,24
+Impossible mission,DLS,failure,,,2009,544,4765,38,10.66,36
+Impossible mission,IDS,failure,,,17402,544,42258,30,93.97,23

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="See how four AI search algorithms find a route for an airport baggage robot.">
+  <title>AeroQuest AI · Airport Search Lab</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/ui.js"></script>
+</head>
+<body>
+<a class="skip" href="#simulator">Skip to simulator</a>
+<main class="shell">
+  <header class="intro">
+    <div class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 13l18-8-5 15-4-6-6 3 2-4zM12 14l9-9"/></svg></div>
+    <div><h1>AeroQuest AI</h1><p>See how a robot searches for a route to deliver airport baggage.</p></div>
+  </header>
+  <p id="startup" class="notice" role="status">Loading the airport…</p>
+  <div id="simulator" hidden>
+    <form id="mission-form" novalidate>
+      <fieldset id="mission-setup">
+        <legend class="visually-hidden">Mission setup</legend>
+        <p id="mission-description" class="mission-sentence" aria-live="polite"></p>
+        <div class="mission-controls">
+          <label for="start">Start at<select id="start"></select></label>
+          <div id="delivery-settings"></div>
+          <div id="single-screening" class="screening-choice"><div id="screening-controls" class="checks"></div></div>
+        </div>
+        <details id="customize-mission" class="mission-editor">
+          <summary>Advanced settings</summary>
+          <div class="editor-fields">
+            <label for="scenario">Saved missions<select id="scenario"></select></label>
+            <div class="delivery-options">
+              <button type="button" id="add-suitcase" hidden>Add a suitcase</button>
+              <label id="capacity-field" hidden>Suitcases carried at once <select id="capacity"></select></label>
+            </div>
+            <div id="advanced-screening"></div>
+            <label class="checkbox"><input type="checkbox" id="restricted"> Require permits in restricted areas</label>
+          </div>
+        </details>
+        <div class="search-controls">
+          <div class="search-choice">
+            <label for="algorithm">Search algorithm</label>
+            <select id="algorithm" aria-describedby="strategy-hint">
+              <option value="BFS" data-hint="Explores nearby states first, level by level.">Breadth-first search (BFS)</option>
+              <option value="DFS" data-hint="Explores one branch deeply before trying another.">Depth-first search (DFS)</option>
+              <option value="DLS" data-hint="Explores branches up to a specified depth.">Depth-limited search (DLS)</option>
+              <option value="IDS" data-hint="Repeats the search with gradually increasing depth limits.">Iterative deepening search (IDS)</option>
+            </select>
+          </div>
+          <p id="strategy-hint" class="help"></p>
+          <label id="depth-field" hidden><span id="depth-label">Maximum actions in a route</span><input id="depth-limit" type="number" min="0" max="60" value="40" required></label>
+          <div class="stagebar">
+            <div class="play-controls" role="group" aria-label="Simulation controls">
+              <button id="run" type="submit" class="primary">Start simulation</button>
+              <button id="next" type="button" hidden>Next step</button>
+              <button id="restart" type="button" hidden>Reset</button>
+            </div>
+            <details class="corridor-editor">
+              <summary>Block a corridor</summary>
+              <div><label class="visually-hidden" for="corridor-choice">Corridor</label><select id="corridor-choice"></select><button id="toggle-corridor" type="button">Close</button></div>
+              <p id="closed-corridors" class="help"></p>
+            </details>
+          </div>
+        </div>
+      </fieldset>
+    </form>
+    <section class="terminal" aria-label="Airport simulation">
+      <div class="activity"><p id="phase" hidden></p><p id="action" role="status"></p><p id="sim-status" class="help" role="status"></p></div>
+      <div class="map-frame" id="sim-map" tabindex="0" role="region" aria-label="Interactive airport terminal"></div>
+      <div class="map-footer">
+        <p id="map-hint" class="help" role="status">Select a corridor on the map to close or reopen it.</p>
+        <div class="map-legend" aria-label="Map highlights"><span class="search-key" hidden><i class="key current-key"></i>Exploring</span><span class="search-key" hidden><i class="key explored-key"></i>Explored</span><span id="closure-key" hidden><i class="key closed-key"></i>Closed</span><span class="route-key" hidden><i class="key plan-key"></i>Solution</span><span id="baseline-key" hidden><i class="key baseline-key"></i>Before change</span></div>
+      </div>
+      <div id="baseline-controls" hidden><label class="checkbox"><input id="show-baseline" type="checkbox" checked> Show previous route</label><p id="baseline-status" class="help"></p></div>
+    </section>
+  </div>
+
+  <section id="comparison" class="section-block" aria-labelledby="comparison-title" hidden>
+    <div class="section-heading"><h2 id="comparison-title">Results</h2><button id="compare" type="button">Compare algorithms</button></div>
+    <p id="compare-status" role="status"></p>
+    <dl id="single-result" class="result-line" hidden></dl>
+    <p id="result-route" class="help" hidden></p>
+    <div id="comparison-results" hidden>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Algorithm comparison">
+        <table><thead><tr><th scope="col">Algorithm</th><th scope="col">Result</th><th scope="col">Expanded states</th><th scope="col">Actions</th><th scope="col">Path cost</th><th scope="col">Time (ms)</th><th scope="col">On map</th></tr></thead><tbody id="comparison-table"></tbody></table>
+      </div>
+      <p id="observations" class="observations"></p>
+    </div>
+  </section>
+
+  <details class="section-block" id="detailed-search" hidden><summary>Detailed Search Information</summary>
+        <details id="live-details" hidden>
+          <summary>Current search step</summary>
+          <p class="help">A state includes the robot’s location, baggage, and permit. Moving and picking up a suitcase both create new states.</p>
+          <div id="live-trace" class="live-trace">
+            <div class="live-current"><h3>Current state</h3><p id="current-location"></p><dl id="inspection" class="state-flags"></dl></div>
+            <div class="live-section"><div class="live-heading"><h3>Waiting to explore</h3><span id="live-pending"></span></div><ol id="live-frontier" class="event-list"></ol></div>
+            <div class="live-section"><div class="live-heading"><h3>Recent expansions</h3><span id="live-order"></span></div><ol id="live-recent" class="event-list"></ol></div>
+          </div>
+        </details>
+        <details id="delivery-view" hidden>
+          <summary>Delivery details</summary>
+          <p id="delivery-count"></p><progress id="delivered-progress" max="1" value="0" aria-label="Suitcases delivered"></progress>
+          <ul id="manifest" aria-label="Suitcase progress"></ul>
+          <dl id="robot-facts" class="facts"></dl>
+          <ol id="action-plan" class="action-plan" start="0"></ol>
+        </details>
+        <details id="timeline-details" hidden>
+          <summary>Playback options</summary>
+          <div class="playback-options"><label class="speed">Speed<select id="speed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select></label><output id="step-label" for="step"></output><input id="step" type="range" min="0" max="0" value="0" aria-label="Playback timeline"></div>
+        </details>
+      <details id="trace-details" class="disclosure">
+        <summary>Expansion order and state-space explorer</summary>
+        <p id="search-empty">Run a search to inspect the states Python expanded.</p>
+        <div id="search-content" hidden>
+          <div class="trace-controls">
+            <label>Recorded algorithm<select id="trace-algorithm"></select></label>
+            <label>Expansion number<input id="trace-number" type="number" min="1" value="1"></label>
+            <button id="trace-go" type="button">Go</button><button id="trace-previous" type="button">Previous</button><button id="trace-next" type="button">Next</button>
+            <a id="export" class="button" download>Export JSON</a>
+          </div>
+          <p id="trace-error" role="status" hidden></p>
+          <div id="trace-stats"></div>
+          <div id="iterations" class="iterations"></div>
+          <div class="settings-grid state-details">
+            <div><h3>Current state <span id="trace-depth"></span></h3><dl id="current-state" class="facts"></dl></div>
+            <div><h3>Frontier <span id="frontier-size"></span></h3><ol id="frontier"></ol></div>
+          </div>
+          <div class="section-heading"><p id="page-label"></p><div class="button-group"><button id="page-previous" type="button">Previous page</button><button id="page-next" type="button">Next page</button></div></div>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Expansion order"><table>
+            <thead><tr><th scope="col">Expansion</th><th scope="col">Location</th><th scope="col">Depth</th><th scope="col">Incoming action</th><th scope="col">Markers</th></tr></thead><tbody id="trace-rows"></tbody>
+          </table></div>
+          <details id="tree-details" class="disclosure">
+            <summary>Explore parent and child states</summary>
+            <p>The airport map connects locations. This tree connects complete expanded states. One location can appear with different baggage, screening, delivery, or permit status.</p>
+            <div class="button-group"><button id="tree-root" type="button">Iteration root</button><button id="tree-goal" type="button">Solution goal</button></div>
+            <div id="tree" aria-live="polite"></div><p id="tree-note"></p>
+          </details>
+        </div>
+      </details>
+  </details>
+  <section id="course" class="section-block" aria-labelledby="course-title" hidden>
+    <details id="course-notes">
+      <summary id="course-title">Course notes</summary>
+      <details class="disclosure"><summary>Problem formulation and PEAS</summary>
+        <dl class="concept-list">
+          <dt>Initial state</dt><dd>The robot starts at the chosen location with an empty load, no screened or delivered bags, and no permit.</dd>
+          <dt>State</dt><dd><code>(location, carried, screened, delivered, permit)</code>. Python represents the three suitcase sets as bit masks. Picking up B01 at check-in changes the carried mask from 0 to 1 while the location stays the same.</dd>
+          <dt>Actions and transition model</dt><dd>The successor function offers legal moves, pickups, screening, permit acquisition, and deliveries. Legality depends on the state and the fixed mission rules.</dd>
+          <dt>Goal and cost</dt><dd>Every active suitcase must be delivered. Each action costs one unit, regardless of the drawn corridor length.</dd>
+          <dt>PEAS</dt><dd>Performance is legal delivery and action cost. The environment is the terminal graph and mission rules. Actuators carry out the actions. Virtual sensors read location and baggage status from the simulation.</dd>
+          <dt>Agent and environment</dt><dd>A goal-based agent plans toward the delivery test. The environment is fully observable, deterministic, sequential, static, discrete, and single-agent.</dd>
+        </dl>
+      </details>
+      <details class="disclosure"><summary>Search guarantees and metrics</summary>
+        <dl class="concept-list">
+          <dt>BFS</dt><dd>A FIFO queue explores by depth. With finite branching and a reachable goal, BFS finds a fewest-action plan. It minimizes cost here because actions have equal cost.</dd>
+          <dt>DFS</dt><dd>A LIFO stack follows a branch first. Duplicate detection makes this finite graph searchable to exhaustion. The first solution can be longer.</dd>
+          <dt>DLS</dt><dd>A depth-bounded stack may reopen states reached at a shallower depth. A cutoff means the bound left states unexamined. A completed search can also prove exhaustion.</dd>
+          <dt>IDS</dt><dd>Repeats DLS at increasing depth. With a sufficient bound it finds a fewest-action solution. Repeated inspections add to the expansion count.</dd>
+          <dt>Textbook tree bounds</dt><dd>With branching factor <em>b</em>, goal depth <em>d</em>, maximum depth <em>m</em>, and limit <em>ℓ</em>, time/space bounds are BFS O(b<sup>d+1</sup>)/O(b<sup>d+1</sup>), DFS O(b<sup>m</sup>)/O(bm), DLS O(b<sup>ℓ</sup>)/O(bℓ), and IDS O(b<sup>d</sup>)/O(bd). The graph implementation also stores duplicate checks and a trace.</dd>
+          <dt>Measured values</dt><dd>Expanded counts inspected states, including repeats. Generated counts examined successors. Peak frontier counts pending entries. Reported time covers Python search and trace recording. A timeout or expansion limit leaves the result unresolved.</dd>
+        </dl>
+      </details>
+    </details>
+  </section>
+</main>
+</body>
+</html>
